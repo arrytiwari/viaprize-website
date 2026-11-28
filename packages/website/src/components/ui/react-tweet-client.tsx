@@ -1,8 +1,26 @@
 'use client'
 
-import { type TweetProps, useTweet } from 'react-tweet'
+import { type TweetProps, enrichTweet, useTweet } from 'react-tweet'
 
 import { MagicTweet, TweetNotFound, TweetSkeleton } from './react-tweet'
+
+// Older tweets from the syndication API can miss entity arrays, which crashes enrichTweet.
+// biome-ignore lint/suspicious/noExplicitAny: raw tweet payload
+const normalizeTweet = (t: any): any =>
+  t
+    ? {
+        ...t,
+        display_text_range: t.display_text_range ?? [0, Array.from(t.text ?? '').length],
+        entities: {
+          ...(t.entities ?? {}),
+          hashtags: t.entities?.hashtags ?? [],
+          user_mentions: t.entities?.user_mentions ?? [],
+          urls: t.entities?.urls ?? [],
+          symbols: t.entities?.symbols ?? [],
+        },
+        quoted_tweet: t.quoted_tweet ? normalizeTweet(t.quoted_tweet) : undefined,
+      }
+    : t
 
 const ClientTweetCard = ({
   id,
@@ -21,7 +39,14 @@ const ClientTweetCard = ({
     return <NotFound error={onError ? onError(error) : error} />
   }
 
-  return <MagicTweet tweet={data} components={components} {...props} />
+  const tweet = normalizeTweet(data)
+  try {
+    enrichTweet(tweet)
+  } catch {
+    return <TweetNotFound />
+  }
+
+  return <MagicTweet tweet={tweet} components={components} {...props} />
 }
 
 export default ClientTweetCard
