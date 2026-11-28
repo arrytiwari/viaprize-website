@@ -4,7 +4,7 @@ import { Card, CardContent } from '@viaprize/ui/card'
 import { ArrowRight } from 'lucide-react'
 
 export default async function StatsCard() {
-  const totalFunds = await api.prizes.getTotalFunds()
+  const totalFunds = await api.prizes.getTotalFunds().catch(() => null)
   const stats = [
     {
       number: '$3K+',
